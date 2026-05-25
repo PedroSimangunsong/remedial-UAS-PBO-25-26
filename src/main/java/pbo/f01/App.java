@@ -4,26 +4,97 @@ import java.util.Scanner;
 
 /**
  * Driver class utama
- * Nama: [Nama Anda]
- * Nim: [NIM Anda]
+ * Nama: [Pedro Simangunsong]
+ * Nim: [12S24011]
  */
 public class App {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
+        try (Scanner scanner = new Scanner(System.in)) {
 
-        // Membaca input baris per baris hingga tidak ada token atau teks lagi
-        while (scanner.hasNextLine()) {
-            String input = scanner.nextLine();
-            
-            if (input == null || input.trim().isEmpty()) {
-                break;
+            Map<String, Student> students = new TreeMap<>();
+            Map<String, Course> courses = new TreeMap<>();
+            List<Enrollment> enrollments = new ArrayList<>();
+
+            while (scanner.hasNextLine()) {
+                String line = scanner.nextLine().trim();
+                if (line.equals("---")) break;
+
+                String[] parts = line.split("#");
+                String command = parts[0];
+
+                switch (command) {
+                    case "student-add": {
+                        String nim = parts[1];
+                        String name = parts[2];
+                        String programStudi = parts[3];
+                        students.putIfAbsent(nim, new Student(nim, name, programStudi));
+                        break;
+                    }
+
+                    case "course-add": {
+                        String code = parts[1];
+                        String courseName = parts[2];
+                        int semester = Integer.parseInt(parts[3]);
+                        int credits = Integer.parseInt(parts[4]);
+                        courses.putIfAbsent(code, new Course(code, courseName, semester, credits));
+                        break;
+                    }
+
+                    case "enroll": {
+                        String studentNim = parts[1];
+                        String courseCode = parts[2];
+                        Student student = students.get(studentNim);
+                        Course course = courses.get(courseCode);
+
+                        if (student != null && course != null) {
+                            boolean alreadyEnrolled = enrollments.stream().anyMatch(e ->
+                                e.getStudent().getNim().equals(studentNim) &&
+                                e.getCourse().getCode().equals(courseCode)
+                            );
+                            if (!alreadyEnrolled) {
+                                enrollments.add(new Enrollment(student, course));
+                            }
+                        }
+                        break;
+                    }
+
+                    case "student-show": {
+                        String targetNim = parts[1];
+                        Student student = students.get(targetNim);
+                        if (student != null) {
+                            System.out.println(student.getNim() + "|" + student.getName() + "|" + student.getProgramStudi());
+                            List<Course> enrolledCourses = new ArrayList<>();
+                            for (Enrollment e : enrollments) {
+                                if (e.getStudent().getNim().equals(targetNim)) {
+                                    enrolledCourses.add(e.getCourse());
+                                }
+                            }
+                            enrolledCourses.sort(Comparator.comparing(Course::getCode));
+                            for (Course c : enrolledCourses) {
+                                System.out.println(c.getCode() + "|" + c.getName() + "|" + c.getSemester() + "|" + c.getCredits());
+                            }
+                        }
+                        break;
+                    }
+
+                    case "student-show-all": {
+                        for (Student s : students.values()) {
+                            System.out.println(s.getNim() + "|" + s.getName() + "|" + s.getProgramStudi());
+                        }
+                        break;
+                    }
+
+                    case "course-show-all": {
+                        for (Course c : courses.values()) {
+                            System.out.println(c.getCode() + "|" + c.getName() + "|" + c.getSemester() + "|" + c.getCredits());
+                        }
+                        break;
+                    }
+
+                    default:
+                        break;
+                }
             }
-
-            // TODO: Mahasiswa mengimplementasikan logika parsing string berbasis karakter '#'
-            // serta mengeksekusi fitur: area-add, vehicle-add, park, dan display-all
-            
         }
-
-        scanner.close();
     }
 }
